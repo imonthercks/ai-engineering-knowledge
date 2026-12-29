@@ -3,16 +3,16 @@
 
 **Baseline:** AI-DLC v2.12.0 · Windows / PowerShell · GitHub Copilot CLI · December 2026  
 **Status:** Working field notes, not official framework documentation.  
-**Origin:** HomeCanvas HC-DLC-01 (#19) and HC-DLC-02 (#20).
+**Origin:** HomeCanvas HC-DLC-01 (#19), HC-DLC-02 (#20), and interim HC-DLC-03 (#21) findings (as of 2026-12-28).
 
 This guide separates observed behavior from recommendations and open questions. Revalidate commands and defaults when upgrading AI-DLC or changing harnesses. The goal is useful engineering outcomes, not maximizing workflow ceremony.
 
 ## 1. Executive summary
 
 - AI-DLC can establish reusable repository knowledge, preserve workflow records and provide deterministic enforcement in addition to model instructions.
-- The Copilot harness installed successfully and completed a controlled POC. Its native AI-DLC model policy inherits the Copilot session model and effort; per-agent overrides do not take effect in Copilot.
+- The Copilot harness installed successfully and completed a controlled POC. Its native AI-DLC model policy inherits the Copilot session model and effort. Separately, Copilot CLI 1.0.129 enforced explicit model assignments for dispatched AI-DLC agents in standalone probes; inline roles and native workflow integration remain separate questions.
 - Minimal depth does not guarantee minimal cost or artifact volume. Match the workflow to the task and measure actual overhead.
-- Always verify the active intent before running standalone stages. A completed intent is not necessarily protected from standalone artifact replacement.
+- Always verify the active intent before running any workflow or standalone stage, including in a new Git worktree. A completed intent is not necessarily protected from standalone artifact replacement.
 - Treat scope, depth, review, testing, guard policy and deployment authorization as separate decisions.
 - Prefer existing valid CodeKB knowledge over repeated full scans. Do not manufacture workflow history just to satisfy bookkeeping.
 - Keep human approvals, security boundaries and meaningful independent review while reducing redundant work.
@@ -118,7 +118,35 @@ Native role groups in the inspected installation:
 
 The CLI exposed thorough, balanced and minimal presets, per-agent model/effort settings and project/local/global targets. Availability of settings in the CLI does not establish support in the selected harness.
 
-Copilot Fusion was used, with MAI Code 2 Flash displayed. Whether Fusion routed individual prompts or delegated agents to other models was not established. Do not attribute all overhead to the displayed model.
+In the #19 smoke test, Copilot Fusion was used with MAI Code 2 Flash displayed. Whether Fusion internally rerouted individual prompts or delegated agents was not established. Do not attribute all overhead to the displayed model.
+
+### Copilot CLI subagent routing: standalone verification (HC-DLC-03)
+
+**Observed, December 2026:** Copilot CLI 1.0.129 discovered all 14 project agent definitions, with inherited models and preferred enforcement by default. The local `/subagents` picker supports model selection and required enforcement. Local `copilot help agents` lists `model-policy`, `reasoning-effort`, and `include-custom-instructions` in Markdown frontmatter; the saved settings object uses different property names. Verify spelling against the installed version, not just current web documentation. No generated AI-DLC files were changed.
+
+A separate `COPILOT_HOME` and detached worktree provided configuration isolation; the owner had to authenticate that profile separately. Do not copy credentials, enable blanket permissions or assume worktree isolation is a security sandbox. The following persisted object was inspected under `subagents.agents["aidlc-developer-agent"]` in the isolated `settings.json`:
+
+```json
+{
+  "model": "mai-code-2",
+  "providerId": "copilot",
+  "effortLevel": "medium",
+  "modelPolicy": "required"
+}
+```
+
+The architecture reviewer was assigned Claude Sonnet 5.5 with required enforcement and high effort as configured by the owner. Explicit native Copilot dispatches targeted the original AI-DLC agent IDs; the parent session used Fusion High as reported by the owner. The CLI activity and session usage reports together supported these observations:
+
+| Probe | Observed result | Incremental AI credits |
+|---|---|---:|
+| Developer: synthetic age classifier | `aidlc-developer-agent` dispatched; MAI Code 2 appeared in usage; correct boundary and invalid-input handling by inspection | 7.78 |
+| Reviewer: deliberately defective classifier | `aidlc-architecture-reviewer-agent` dispatched; Claude Sonnet 5.5 appeared in usage; both intended defects identified | 11.16 |
+| Required-model negative path | With a nonexistent model ID temporarily assigned in isolated settings, native dispatch failed with model unavailable; no retry, no alternate model usage reported | 6.86 |
+| Total | Standalone probes only; no file edits reported | 25.80 |
+
+This is $0.258 of credit-equivalent consumption, not necessarily additional charges. The first two probes consumed 261.0k input tokens (167.3k cached), despite very small tasks. The first developer task attributed 6.18 of 7.78 credits to GPT-6.2 Sol and 1.59 to MAI Code 2 (rounding applies); the review added 1.76 and 9.40 credits for GPT-6.2 Sol and Claude Sonnet 5.5 respectively. The negative path incurred parent-model usage only. Large context/orchestration overhead is an observed concern; its exact cause and the relative efficiency of different models on matched tasks are not established. The model/agent activity is stronger than a model's self-identification, but the session-level usage report alone does not prove per-stage attribution, exact reasoning effort or all Fusion internal routing.
+
+**Boundary:** the pinned framework conductor distinguishes inline stages (e.g. Intent Capture, Requirements Analysis and Contract Design) from native subagent stages (e.g. Code Generation and independent review). Copilot subagent model settings do not establish a role-specific pin for inline stages. The owner approved a constrained comparison with inline roles inheriting Fusion and required model pins only for delegated developer/reviewer roles. The matched trial subsequently recorded actual native developer and architecture-reviewer dispatches with required overrides and passing targeted tests; deterministic hook enforcement was independently verified in both configurations. See section 11 for the budget-limited result. Full context parity and other roles/harnesses remain unverified. Keep the managed definitions unmodified; do not substitute new agents or a different harness to simulate success.
 
 OpenCode is a candidate for explicit per-role model selection and AWS Bedrock integration. Verify pinned-version support, actual provider routing, credentials, hooks, resume and isolation before adopting it. Local orchestration and hosted GitHub coding agents are separate execution surfaces; hosted full AI-DLC enforcement has not been validated. A hybrid approach may be useful, but must preserve approved artifacts, permissions and human review.
 
@@ -135,7 +163,23 @@ Before any standalone stage:
 
 Do not assume standalone means isolated. Preserve audit history and actual provenance. If an artifact is accidentally overwritten, inspect the diff and restore only the affected artifact from its known committed version; do not erase legitimate audit entries.
 
-Separate Git worktrees are a promising approach for parallel work, but session binding, shared CodeKB/memory updates, emulator ports, credentials and merge behavior need validation. Do not assume worktrees alone isolate AI-DLC runtime state.
+### Verified worktree preflight and explicit intent creation (HC-DLC-03)
+
+In a clean detached worktree at the merged full-CodeKB baseline, `aidlc engine intent list --json` still selected the completed historical intent. The freshness check returned `SCANNED` (that intent had already published its scan), not evidence of `CURRENT` for new work. `aidlc doctor` also warned about a missing local runtime graph and hook history from another clone, and created a new audit shard under the old intent containing only `GUARDRAIL_LOADED` and `HEALTH_CHECKED`. Inspect and preserve legitimate audit events; do not rebuild the old workflow simply to silence advisory warnings. A reported `.aidlc-version` modification had no content diff (Git line-ending warning).
+
+The supported direct initialization route documented in the pinned `.github/skills/aidlc-init/SKILL.md` then established a separate intent, with no Copilot inference task and no substantive stage run yet. Example (PowerShell; set `$brief` to the complete approved task description, including constraints):
+
+```powershell
+aidlc engine intent list --json
+aidlc engine intent create --scope poc --depth minimal --test-strategy minimal --arguments $brief --label "freshness classifier"
+aidlc engine intent list --json
+aidlc engine workspace codekb-scope-diff --repo homecanvas
+git status --short
+```
+
+Use an agreed scope and label; substitute the actual CodeKB repository identity (here `homecanvas`). On the second listing, the newly created intent was active/in-flight and the original was complete/inactive. The freshness check then returned `CURRENT`, full `./` coverage, with the original scan intent retained as provenance. The status showed expected new-intent and registry changes, the benign previous-intent audit shard, and no CodeKB changes. Set/verify any guard-policy and plan-approval overrides through supported per-intent configuration **before substantive execution**; initialization alone does not enable stricter POC defaults. Resume the new intent with `/aidlc`, not another standalone scan or a repeated initialization request.
+
+Separate Git worktrees are useful for controlled comparisons but are not sufficient to ensure AI-DLC intent isolation. Parallel work, session binding, shared CodeKB/memory updates, emulator ports, credentials and merge behavior still need validation.
 
 ## 7. Brownfield knowledge and reuse
 
@@ -149,9 +193,11 @@ The scan recorded source commit `dba71b4` and the smoke-test intent as its actua
 
 Use a full scan when establishing a comprehensive baseline from stale or partial knowledge. Prefer focused scans for incremental changes, or reuse a valid baseline. Keep implemented and planned capabilities distinct; source inspection does not prove successful deployment, IAM behavior or runtime fidelity.
 
-Custom composition attempts to create a separate baseline-only intent failed: initialization required a plan; an overly broad no-scan constraint conflicted with read-only workspace detection; reuse skipped Reverse Engineering and its approval/lesson steps. No separate Issue #20 intent was created. The substantive baseline was already published, so the recommendation was to document the exception rather than repeat the scan. The final commit/merge of #20 was not confirmed at the time of writing.
+Custom composition attempts to create a separate baseline-only intent failed: initialization required a plan; an overly broad no-scan constraint conflicted with read-only workspace detection; reuse skipped Reverse Engineering and its approval/lesson steps. No separate Issue #20 intent was created. The substantive baseline was already published, so the recommendation was to document the exception rather than repeat the scan. The merge was subsequently verified in [HomeCanvas PR #26](https://github.com/imonthercks/homecanvas/pull/26), merge commit `8a461e482d69caf5d022cce657185e7df3d2013e`; the full CodeKB is on `main`.
 
 **Prompting lesson:** authorize harmless workspace detection and freshness checks explicitly while prohibiting unnecessary full rescans. Specify desired outcomes rather than forbidding entire classes of required operations.
+
+**Verified reuse path:** after explicit new-intent initialization (section 6), Run A reached Reverse Engineering and offered the native human reuse choice because CodeKB was `CURRENT` and covered `./`. The owner was instructed to choose **Reuse existing knowledge base** to preserve the nine published artifacts. Both matched runs subsequently reported reusing the full CURRENT store, and their final Git status showed no CodeKB changes. An initial instruction to reuse does not replace the explicit native human reuse decision. The precise receipt/hash was not independently inspected. `SCANNED` means the selected run already published a scan; it is not interchangeable with `CURRENT`. If the new intent reports `STALE`, `UNVERIFIED`, `UNKNOWN_SCOPE`, `NO_STORE`, or inadequate coverage, stop and agree on scope before any scan; do not manufacture freshness or overwrite the source fingerprint.
 
 ## 8. Memory, knowledge and source control
 
@@ -198,26 +244,37 @@ Get-ChildItem aidlc -Recurse -File -Filter '*.md' |
   Out-String -Width 240
 ```
 
-The runtime summary reports workflow stages, elapsed time, sensors, memory and learnings. The installed session-cost skill did not supply actual token or billing costs for Copilot; it explicitly avoided file-size token estimates. Use provider/harness usage records where available. Record unavailable metrics as unavailable.
+The runtime summary reports workflow stages, elapsed time, sensors, memory and learnings. The installed session-cost skill did not supply actual token or billing costs for Copilot; it explicitly avoided file-size token estimates. Separately, interactive Copilot CLI 1.0.129 `/usage` reported cumulative session AI credits and token usage by model, including cached input and reasoning tokens. Installed CLI help advertises `--usage-output-file <file>` to write final JSON usage statistics per model and per agent when the session ends; include it at the initial launch. The matched trial verified that specifying the option on resume produced cumulative final JSON, including prior session usage and per-agent breakdown. Capture cumulative snapshots and subtract for incremental usage, allowing for rounding; avoid treating credit consumption as incremental billed charges. Record unavailable metrics as unavailable. Count native stage approvals, summary confirmations, tool permissions and redundant questions separately.
+
+**Verified resume budget behavior (Copilot CLI 1.0.129, December 2026):** A session that had consumed 178.8 AI credits refused to resume when launched with a limit of 121 (the rounded remaining allocation), reporting that the session limit must be above 178.8. The resume check includes historic consumption. Preserve the original approved cumulative launch limit when resuming the same session (300 in this example), rather than substituting the remaining amount or treating resume as a fresh allowance. Track remaining experiment-wide credits separately across sessions and probes; interactive `/limits` per-response controls are not an experiment-wide hard cap. The refusal, corrected-limit resume, restored workflow gate and cumulative final JSON were subsequently verified. At 270.6 of 300 credits the CLI warned that the next model call would be final and could not use tools without added headroom; the owner stopped and the final export was 271.44 credits. Budget for a finishing margin below the observed ~90% tool cutoff, and never raise the approved allocation just to complete the workflow.
+
+**Local dispatch evidence:** The isolated Copilot profile's `session-state/<session-id>/events.jsonl` recorded `subagent.started`, `subagent.configured`, `subagent.selected` and `subagent.completed` events. Extract only safe metadata such as `agentName`, `model`, `firstDispatchedModel`, `modelSelectionSource`, `taskModelSource`, `reasoningEffort` and `executionMode`; do not publish raw session transcripts. In the early matched D trial, three completed product-lead dispatches inherited GPT-6.2 Sol at medium effort; neither of the two explicitly pinned roles had a recorded native dispatch at that checkpoint. An aggregate single-model usage report was therefore not evidence of a failed required-model override. At Code Generation the event records showed developer MAI Code 2 and architecture reviewer Claude Sonnet 5.5, both with selection source `configured_required` and matching first-dispatched models. Final per-agent usage corroborated the dispatches. Inspect actual role dispatches before attributing routing success or failure; inheritance is expected for unassigned or inline roles.
 
 An audit event is stronger evidence than a model's claim that it obeyed a gate. Distinguish actual blocks, guards standing aside, ordinary approvals, tool permissions and voluntary compliance. Audit excerpts can contain sensitive material; review before sharing.
 
-## 11. Next experiment: HC-DLC-03 (#21)
+## 11. Current experiment: HC-DLC-03 (#21)
 
-Compare A: Copilot Fusion and D: OpenCode with explicit role policies, subject to verifying support and agreeing on a budget. Use isolated worktrees, the same pinned framework version, equivalent starting repository state, the same bounded task and acceptance criteria. Do not reuse a completed intent. Keep the comparison small and do not change multiple variables without recording them.
+The authoritative issue supersedes the original OpenCode comparison. Compare only A: Copilot Fusion Standard and D: Copilot Fusion High with required model assignments for delegated developer and reviewer roles (owner-approved constrained D; inline stages inherit Fusion). EXP-01 standalone routing and required-model refusal passed within 25.80 of 50 approved routing credits. EXP-02 trials are concluded for evaluation: A completed; D produced and verified its implementation but remained in flight at the budget stop. No new default is approved. Use separate profiles/worktrees, the same pinned framework and starting commit, identical synthetic task and acceptance criteria, POC/Minimal with advisory independent review and explicitly enabled strict guards and plan approval. Do not reuse a completed intent. The A/D comparison changes Fusion tier and role governance together; do not interpret it as an isolated causal test of either variable.
 
 Measure actual cost or clearly labeled estimates, tokens where available, elapsed and active human time, redundant questions, approval versus permission interactions, artifact counts, sensor failures, review findings, correction cycles, schema errors, final quality and whether useful lessons persist. Include a harmless negative-path approval check and resume test. Establish stop conditions before spending. If task/profile/model differences cannot be controlled, disclose that limitation rather than claiming a causal harness comparison.
 
-Open questions: why plan approval blocked under POC defaults; whether stricter guards add friction; whether review caps behave as expected; how to compose a baseline-only workflow cleanly; how learning admission works; whether OpenCode supports the desired Bedrock models and per-role routing in practice; whether hosted Copilot enforces the same gates; how concurrent intents/worktrees interact with shared state.
+**Verified results and proposed practices (December 2026):** Both trials reused current CodeKB, independently blocked a harmless unapproved source write (native denial, audit event and file absence), resumed to approved execution and passed the targeted tests plus the same deterministic external validation matrix. Required model selection worked in native delegated Code Generation and architecture review. D's simpler implementation and broader tests did not require a material correction, but D cost ~5.08× the complete A run before completing the final stage. The main session accounted for ~84% of D's reported credits; the two pinned roles together were ~7%. The comparison changes both Fusion tier and delegation policy, and D is budget-censored; neither savings nor quality can be causally attributed to the routing policy alone. See the [project decision record draft](https://github.com/imonthercks/homecanvas/pull/27) for detailed evidence.
+
+- **Proposed:** Favor the lower-cost locally verified configuration for bounded tasks, with scope and depth proportionate to risk. Use explicit required-model governance when justified for native delegated roles; do not assume inline pins or deploy this as a universal default. An economical orchestrator with pinned specialists is an untested follow-up hypothesis, requiring approval.
+- Enable strict guards/plan approval explicitly when the selected workflow scope defaults them off; one native intent-level setter can preserve managed project configuration. Check actual status and a harmless audit-backed negative path, not conversational pauses alone.
+- Minimal POC still generated documentation many times larger than the code/tests. Reduce artifact generation via appropriate scope/depth rather than pruning approved records; archive completed production intents, and preserve summarized evidence for disposable experiments. Keep raw logs and machine-local runtime/profile data out of shared repositories.
+- Scoped targeted verification can coexist with mandatory broader Build and Test commands. In a fresh worktree lacking locked dependencies, an unavailable compiler/test runner is an environmental verification gap, not a passing build or automatically an implementation defect. Prepare comparable environments beforehand or retain a recorded owner-approved gap; do not install or weaken scope without approval.
+
+Open questions: context parity across delegated and inline roles, reviewer coverage for other stages, guard friction on larger changes, whether review caps behave as expected; how to compose a baseline-only workflow cleanly; how learning admission works; whether OpenCode supports the desired Bedrock models and per-role routing in practice (not part of this experiment); whether hosted Copilot enforces the same gates; how concurrent intents/worktrees interact with shared state.
 
 ## 12. Quick start checklist for another project
 
 - [ ] Pin and verify the official release; inspect generated changes.
 - [ ] Choose a harness based on actual supported capabilities, not generic CLI options.
-- [ ] Establish a clean branch/worktree and correct intent before execution.
+- [ ] Establish a clean branch/worktree, explicitly verify active intent, and create/select a separate intent if needed before execution.
 - [ ] Choose scope, depth, test strategy, review and guard policy independently.
 - [ ] Define security boundaries, budget, stop conditions and human approval requirements.
-- [ ] Reuse valid CodeKB; scan only what is needed.
+- [ ] Check freshness in the intended active intent; use the native reuse choice when `CURRENT` and coverage fits. Scan only when needed and authorized.
 - [ ] Verify hooks with harmless evidence, not just doctor output.
 - [ ] Keep documentation and tests proportional to risk.
 - [ ] Review shared records for privacy; preserve provenance and audit history.
@@ -225,7 +282,7 @@ Open questions: why plan approval blocked under POC defaults; whether stricter g
 
 ## References and provenance
 
-Primary evidence: local v2.12.0 configuration/help outputs, scope files, generated AGENTS.md, state-transition guard source, smoke-test audit excerpts, runtime summary and user-reported Copilot execution results. No new repository inspection or live tests were performed to produce this guide. Official links below are starting points previously identified during adoption; their current contents were not rechecked for this document.
+Primary evidence: local v2.12.0 configuration/help outputs, scope files, generated AGENTS.md, state-transition guard source, smoke-test audit excerpts, runtime summary, and owner-supplied Copilot CLI 1.0.129 activity/usage, settings and worktree/intent/CodeKB outputs (December 2026). The #21 interim update also inspected the pinned repository stage definitions and initialization skill, verified PR #26 merge and consulted GitHub's published CLI documentation. Standalone probes and matched trials were performed on the owner's workstation; D stopped at the budget threshold, and project-specific final evidence and proposed decisions are linked in section 11. Raw transcripts, credentials and machine-local profile files are not included.
 
 - [AI-DLC release v2.12.0](https://github.com/awslabs/aidlc-workflows/releases/tag/v2.12.0)
 - [AI-DLC documentation](https://awslabs.github.io/aidlc-workflows/)
@@ -236,3 +293,9 @@ Primary evidence: local v2.12.0 configuration/help outputs, scope files, generat
 - [HomeCanvas installation issue #19](https://github.com/imonthercks/homecanvas/issues/19)
 - [HomeCanvas baseline issue #20](https://github.com/imonthercks/homecanvas/issues/20)
 - [HomeCanvas harness and engineering guidance issue #21](https://github.com/imonthercks/homecanvas/issues/21)
+
+- [Pinned AI-DLC initialization skill](https://github.com/imonthercks/homecanvas/blob/8a461e482d69caf5d022cce657185e7df3d2013e/.github/skills/aidlc-init/SKILL.md)
+- [Pinned reverse-engineering stage](https://github.com/imonthercks/homecanvas/blob/8a461e482d69caf5d022cce657185e7df3d2013e/.aidlc/aidlc-common/stages/inception/reverse-engineering.md)
+- [Pinned AI-DLC conductor](https://github.com/imonthercks/homecanvas/blob/8a461e482d69caf5d022cce657185e7df3d2013e/.aidlc/aidlc-common/conductor.md)
+- [Copilot CLI configuration directory](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-config-dir-reference)
+- [Copilot CLI command reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference)
