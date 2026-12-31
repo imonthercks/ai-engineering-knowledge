@@ -283,6 +283,44 @@ Project evidence and decision: [HomeCanvas 21B draft PR #29](https://github.com/
 - **Durable evidence vs local internals.** The pilot committed approved requirements, plans, review/traceability and completion state but withheld a large privacy-unreviewed audit shard and the local narrower CodeKB publication. Inspect native audit contents before sharing, preserve local copies and explicitly record exclusions. Keep raw session logs, credentials, local profiles and unrelated data out of Git. Do not manually rewrite managed runtime state to make evidence look complete.
 - **Budget and gate decisions.** Stop for owner reassessment at the agreed checkpoint; reserve finishing margin for native gates. Record actual applicability/skip status for build, integration and deployment checks. Native skipped CI stages do not waive repository CI. A complete intent is not a merged PR or authority to deploy.
 
+### Decide when to evaluate cloud workers
+
+If the local harness already supports the next feature, run a small feature unit locally first. Keep human approval, reviewed pull requests and CI. Record the baseline revision, design decision, unit scope and tests so a later comparison can use equivalent work. Separate approval of the design from permission to implement it.
+
+Keep cloud evaluation in a non-blocking backlog item. Revisit it when the team can name a recurring bottleneck and the improvement it wants to measure.
+
+| Observed need | Candidate comparison | Evidence for a decision |
+| --- | --- | --- |
+| Independent units wait for developer availability | Local execution versus an asynchronous coding agent | Time to accepted change, human supervision, review cycles, repeat defects and cost per accepted unit |
+| Similar upgrades recur across repositories | Existing maintenance process versus continuous modernization | Eligible repositories, migration accuracy, test failures, rollback effort and total remediation cost |
+
+Before a pilot, review access, data boundaries, budget and cleanup. Verify the selected host's instruction loading, runtime, approval blocking and resume with a harmless task. If a gate cannot be enforced, keep that decision local. A local feature can proceed under its own approved gates while the hosted option remains unevaluated.
+
+### Validating documentation MCP and an optional skill in Copilot CLI
+
+Start with one public documentation question and one read-only explanation of an existing test. Keep the evidence for each step separate. A tooling check rarely needs a new intent, a knowledge scan or an independent model-routing experiment.
+
+| Question | Evidence to retain | Limit |
+| --- | --- | --- |
+| Did the server load? | Compare `copilot mcp list` with live `/mcp list` and `/mcp get <name>`. | Registration alone says nothing about connectivity. Server instructions may describe extra tools. |
+| What ran? | Record the configured tool names, observed successful calls and authoritative source for the answer. | A successful allowed call cannot prove that other tools are blocked. Token totals cannot identify tools. |
+| Is the skill opt-in? | Run `copilot skill list` with and without a temporary skill root, in the same directory and profile. | Check other discovery sources if it remains visible. |
+| Did the agent apply it? | Request an explanation only. Check activation, references consulted, repository instructions, changes and cost. | Test the existing harness separately. A good explanation provides no runtime evidence. |
+
+For a local [AWS documentation server](https://awslabs.github.io/mcp/servers/aws-documentation-mcp-server), pin the package and runtime, prepare the cache with approval and launch via a clean environment with an empty home, explicit cache paths and no AWS credentials. Disable metadata lookup and shared AWS profiles. Restrict the tool list to `search_documentation` and `read_documentation`. Offline package resolution still requires outbound HTTPS for live documentation. A separate profile and worktree organize state but do not sandbox a process.
+
+Check the installed client's help before copying this pattern. Copilot CLI 1.0.129 supported a temporary skill root containing one directory per skill. Review the full versioned bundle, including relative references, before discovery. The [AWS installer](https://docs.aws.amazon.com/cli/latest/reference/agent-toolkit/add-skill.html) can install across detected agents by default. Where narrower scope matters, inspect metadata and retrieve individual pinned files into a dedicated directory outside automatic discovery.
+
+```sh
+# Set SKILL_ROOT to the reviewed parent directory. Keep the same profile for both checks.
+COPILOT_SKILLS_DIRS="${SKILL_ROOT:?Set the reviewed skill root}" copilot skill list
+env -u COPILOT_SKILLS_DIRS copilot skill list
+```
+
+Markdown can direct an agent to pull images, change credentials, clone repositories or delete earlier results. Retain project controls over execution, endpoint isolation, telemetry, cleanup and any real service tests. Obtain approval before those operations. Revalidate [hosted configuration](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/configure-mcp-servers) separately, including autonomous calls, tool restrictions, network access and gate enforcement.
+
+Record `/usage` per session and `/context` before and after when available. In one CLI 1.0.129 trial the operator reported a 30-credit minimum for `--max-ai-credits`. Check the installed version. A higher technical ceiling never expands a smaller approved allocation. For a soft target, use one bounded prompt and check cumulative usage before continuing. If a hard cap is required and cannot be enforced, stop before inference.
+
 ## 12. Quick start checklist for another project
 
 - [ ] Pin and verify the official release; inspect generated changes.
