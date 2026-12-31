@@ -283,6 +283,19 @@ Project evidence and decision: [HomeCanvas 21B draft PR #29](https://github.com/
 - **Durable evidence vs local internals.** The pilot committed approved requirements, plans, review/traceability and completion state but withheld a large privacy-unreviewed audit shard and the local narrower CodeKB publication. Inspect native audit contents before sharing, preserve local copies and explicitly record exclusions. Keep raw session logs, credentials, local profiles and unrelated data out of Git. Do not manually rewrite managed runtime state to make evidence look complete.
 - **Budget and gate decisions.** Stop for owner reassessment at the agreed checkpoint; reserve finishing margin for native gates. Record actual applicability/skip status for build, integration and deployment checks. Native skipped CI stages do not waive repository CI. A complete intent is not a merged PR or authority to deploy.
 
+### Decide when to evaluate cloud workers
+
+If the local harness already supports the next feature, run a small feature unit locally first. Keep human approval, reviewed pull requests and CI. Record the baseline revision, design decision, unit scope and tests so a later comparison can use equivalent work. Separate approval of the design from permission to implement it.
+
+Keep cloud evaluation in a non-blocking backlog item. Revisit it when the team can name a recurring bottleneck and the improvement it wants to measure.
+
+| Observed need | Candidate comparison | Evidence for a decision |
+| --- | --- | --- |
+| Independent units wait for developer availability | Local execution versus an asynchronous coding agent | Time to accepted change, human supervision, review cycles, repeat defects and cost per accepted unit |
+| Similar upgrades recur across repositories | Existing maintenance process versus continuous modernization | Eligible repositories, migration accuracy, test failures, rollback effort and total remediation cost |
+
+Before a pilot, review access, data boundaries, budget and cleanup. Verify the selected host's instruction loading, runtime, approval blocking and resume with a harmless task. If a gate cannot be enforced, keep that decision local. A local feature can proceed under its own approved gates while the hosted option remains unevaluated.
+
 ### Validating documentation MCP and an optional skill in Copilot CLI
 
 Start with one public documentation question and one read-only explanation of an existing test. Keep the evidence for each step separate. A tooling check rarely needs a new intent, a knowledge scan or an independent model-routing experiment.
